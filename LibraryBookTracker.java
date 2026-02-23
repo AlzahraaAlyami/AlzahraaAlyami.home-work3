@@ -5,7 +5,7 @@ public class LibraryBookTracker {
 
     public static void main(String[] args) {
         try {
-            // 1. التحقق من عدد المدخلات (قسم 7)
+            // Check arguments count
             if (args.length < 2) {
                 throw new InsufficientArgumentsException("Error: Insufficient arguments.");
             }
@@ -13,22 +13,25 @@ public class LibraryBookTracker {
             String fileName = args[0];
             String operation = args[1];
 
-            // 2. التحقق من امتداد الملف (قسم 4.1)
+            // Validate file extension
             if (!fileName.toLowerCase().endsWith(".txt")) {
                 throw new InvalidFileNameException("Error: First argument must end with .txt");
             }
 
-            // 3. تجهيز الملف والمجلدات (قسم 4.1)
+            // Prepare file and directories automatically
             File file = new File(fileName);
-            if (file.getParentFile() != null) file.getParentFile().mkdirs();
-            if (!file.exists()) file.createNewFile();
+            if (file.getParentFile() != null)
+                file.getParentFile().mkdirs();
+            if (!file.exists())
+                file.createNewFile();
 
-            // 4. قراءة الكتالوج (قسم 7)
+            // Load catalog from file
             List<Book> catalog = new ArrayList<>();
             try (Scanner fileScanner = new Scanner(file)) {
                 while (fileScanner.hasNextLine()) {
                     String line = fileScanner.nextLine();
-                    if (line.trim().isEmpty()) continue;
+                    if (line.trim().isEmpty())
+                        continue;
                     try {
                         catalog.add(parseLine(line));
                     } catch (MalformedBookEntryException e) {
@@ -37,12 +40,14 @@ public class LibraryBookTracker {
                 }
             }
 
-            // 5. تنفيذ العمليات (قسم 5)
+            // Decide which operation to run
             if (operation.contains(":")) {
+                // Add new book if it matches the record format
                 addNewBook(fileName, catalog, operation);
             } else if (operation.length() == 13 && operation.matches("\\d+")) {
+                // Search by ISBN if exactly 13 digits
                 searchByIsbn(catalog, operation);
-            } else {
+            } else { // Otherwise, treat it as a title keyword search
                 searchByTitle(catalog, operation);
             }
 
@@ -53,7 +58,7 @@ public class LibraryBookTracker {
         }
     }
 
-    // وظيفة البحث بالعنوان (قسم 5-A)
+    // Keyword search function
     private static void searchByTitle(List<Book> catalog, String keyword) {
         System.out.printf("%-30s | %-20s | %-13s | %-5s%n", "Title", "Author", "ISBN", "Copies");
         System.out.println("-------------------------------------------------------------------------------");
@@ -65,11 +70,12 @@ public class LibraryBookTracker {
         }
     }
 
-    // وظيفة البحث بالرقم الدولي (قسم 5-B)
+    // ISBN search function
     private static void searchByIsbn(List<Book> catalog, String isbn) throws DuplicateISBNException {
         List<Book> results = new ArrayList<>();
         for (Book b : catalog) {
-            if (b.getIsbn().equals(isbn)) results.add(b);
+            if (b.getIsbn().equals(isbn))
+                results.add(b);
         }
         if (results.size() > 1) {
             throw new DuplicateISBNException("Error: Multiple books found with ISBN " + isbn);
@@ -80,11 +86,12 @@ public class LibraryBookTracker {
         }
     }
 
-    // وظيفة إضافة كتاب جديد (قسم 5-C)
-    private static void addNewBook(String fileName, List<Book> catalog, String record) throws MalformedBookEntryException, IOException {
+    // Function to add a book and keep the file sorted
+    private static void addNewBook(String fileName, List<Book> catalog, String record)
+            throws MalformedBookEntryException, IOException {
         Book newBook = parseLine(record);
         catalog.add(newBook);
-        Collections.sort(catalog); // ترتيب أبجدي حسب العنوان
+        Collections.sort(catalog); // Sort alphabetically by title
         try (PrintWriter out = new PrintWriter(new FileWriter(fileName))) {
             for (Book b : catalog) {
                 out.println(b);
@@ -93,7 +100,7 @@ public class LibraryBookTracker {
         System.out.println("Added: " + newBook);
     }
 
-    // وظيفة تحليل البيانات (قسم 1.2)
+    // Parsing and data validation function
     private static Book parseLine(String line) throws MalformedBookEntryException {
         String[] parts = line.split(":");
         if (parts.length != 4) {
@@ -104,19 +111,21 @@ public class LibraryBookTracker {
         String isbn = parts[2].trim();
         String copiesStr = parts[3].trim();
 
+        // Validate basic fields constraints
         if (title.isEmpty() || author.isEmpty() || isbn.length() != 13 || !isbn.matches("\\d+")) {
             throw new MalformedBookEntryException("Validation failed for: " + line);
         }
         try {
             int copies = Integer.parseInt(copiesStr);
-            if (copies <= 0) throw new Exception();
+            if (copies <= 0)
+                throw new Exception();
             return new Book(title, author, isbn, copies);
         } catch (Exception e) {
             throw new MalformedBookEntryException("Invalid copies number: " + copiesStr);
         }
     }
 
-    // وظيفة تسجيل الأخطاء (قسم 7)
+    // Error logging function
     private static void logError(String fileName, String message) {
         File catalogFile = new File(fileName);
         String logPath = catalogFile.getParent() != null ? catalogFile.getParent() + "/errors.log" : "errors.log";
@@ -127,10 +136,3 @@ public class LibraryBookTracker {
         }
     }
 }
-
-
-                
-                
-                        
-
-    
